@@ -90,6 +90,7 @@ a{color:inherit;text-decoration:none;}
 .online-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3DA85E;margin-right:3px;}
 .join-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);padding:5px 12px;border-radius:var(--radius);font-size:12px;cursor:pointer;transition:all .12s;font-family:inherit;}
 .join-btn:hover{background:var(--purple);color:#fff;border-color:var(--purple);}
+.join-btn:disabled{opacity:.4;cursor:not-allowed;background:transparent;color:var(--text2);border-color:var(--border2);}
 .ad-inline{background:var(--bg2);border:1px dashed var(--border2);border-radius:var(--radius);height:52px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:11px;}
 .empty{padding:60px 20px;text-align:center;color:var(--text3);font-size:14px;line-height:2.2;}
 .empty span{display:block;font-size:12px;}
@@ -264,6 +265,9 @@ function setF(type,val){
   buildChips();render();
 }
 
+const INVITE_RE=/^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/;
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+
 function render(){
   const q=document.getElementById('searchInput').value.toLowerCase();
   const list=document.getElementById('serverList');
@@ -275,26 +279,27 @@ function render(){
     const mp=aPurpose==='전체'||s.purpose===aPurpose;
     const mq=!q||s.name.toLowerCase().includes(q)||s.desc.toLowerCase().includes(q)||s.tags.some(t=>t.toLowerCase().includes(q))||s.game.includes(q);
     if(mg&&mv&&mp&&mq){
-      if(shown===3){list.innerHTML+=`<div class="ad-inline">[ Google AdSense 인피드 광고 — 320x50 ]</div>`;}
+      if(shown===3)list.append(el('div','ad-inline','[ Google AdSense 인피드 광고 — 320x50 ]'));
       const gc=GC[s.game]||'#EEE9FF',gt=GT[s.game]||'#5B4FD4';
-      list.innerHTML+=`<div class="server-card${s.featured?' featured':''}">
-        <div class="server-icon" style="background:${gc}">${s.icon}</div>
-        <div class="server-info">
-          <div class="server-top">
-            <span class="server-name">${s.name}</span>
-            <span class="badge game-badge" style="background:${gc};color:${gt}">${s.game}</span>
-            <span class="badge purpose-badge" data-p="${s.purpose}">${s.purpose}</span>
-            <span class="badge vibe-badge" data-v="${s.vibe}">${s.vibe}</span>
-            ${s.featured?'<span class="badge featured-badge">추천</span>':''}
-          </div>
-          <p class="server-desc">${s.desc}</p>
-          <div class="tag-row">${s.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
-        </div>
-        <div class="server-meta">
-          <span class="member-count"><span class="online-dot"></span>${s.members}명</span>
-          <button class="join-btn" onclick="window.open('${s.link}','_blank')">입장</button>
-        </div>
-      </div>`;
+      const card=el('div','server-card'+(s.featured?' featured':''));
+      const icon=el('div','server-icon',s.icon);icon.style.background=gc;
+      const info=el('div','server-info'),top=el('div','server-top');
+      const gb=el('span','badge game-badge',s.game);gb.style.background=gc;gb.style.color=gt;
+      const pb=el('span','badge purpose-badge',s.purpose);pb.dataset.p=s.purpose;
+      const vb=el('span','badge vibe-badge',s.vibe);vb.dataset.v=s.vibe;
+      top.append(el('span','server-name',s.name),gb,pb,vb);
+      if(s.featured)top.append(el('span','badge featured-badge','추천'));
+      const tagRow=el('div','tag-row');
+      s.tags.forEach(t=>tagRow.append(el('span','tag',t)));
+      info.append(top,el('p','server-desc',s.desc),tagRow);
+      const meta=el('div','server-meta'),mc=el('span','member-count');
+      mc.append(el('span','online-dot'),`${s.members}명`);
+      const btn=el('button','join-btn','입장');
+      if(INVITE_RE.test(s.link))btn.addEventListener('click',()=>window.open(s.link,'_blank','noopener'));
+      else btn.disabled=true;
+      meta.append(mc,btn);
+      card.append(icon,info,meta);
+      list.append(card);
       shown++;
     }
   });
